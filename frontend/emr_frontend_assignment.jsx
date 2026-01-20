@@ -1,8 +1,28 @@
 import React, { useEffect, useState } from "react";
-import {
-  get_appointments,
-  update_appointment_status,
-} from "../backend/appointment_service";
+
+/**
+ * Live Backend URL (Render)
+ */
+const API_BASE = "https://emr-appointment-service.onrender.com";
+
+/**
+ * Fetch appointments from backend
+ */
+const fetchAppointments = async (filters = {}) => {
+  const query = new URLSearchParams(filters).toString();
+  const response = await fetch(`${API_BASE}/appointments?${query}`);
+  return response.json();
+};
+
+/**
+ * Update appointment status
+ */
+const updateAppointmentStatus = async (id, status) => {
+  await fetch(
+    `${API_BASE}/appointments/${id}/status?status=${status}`,
+    { method: "PUT" }
+  );
+};
 
 export default function AppointmentManagementView() {
   const [appointments, setAppointments] = useState([]);
@@ -13,7 +33,7 @@ export default function AppointmentManagementView() {
   // Initial Load
   // -----------------------------
   useEffect(() => {
-    setAppointments(get_appointments());
+    fetchAppointments().then(setAppointments);
   }, []);
 
   // -----------------------------
@@ -21,8 +41,7 @@ export default function AppointmentManagementView() {
   // -----------------------------
   const handleDateClick = (date) => {
     setSelectedDate(date);
-    const filtered = get_appointments({ date });
-    setAppointments(filtered);
+    fetchAppointments({ date }).then(setAppointments);
   };
 
   // -----------------------------
@@ -46,9 +65,12 @@ export default function AppointmentManagementView() {
   // -----------------------------
   // Status Update Handler
   // -----------------------------
-  const handleStatusChange = (id, status) => {
-    update_appointment_status(id, status);
-    setAppointments([...get_appointments()]);
+  const handleStatusChange = async (id, status) => {
+    await updateAppointmentStatus(id, status);
+    const refreshed = await fetchAppointments(
+      selectedDate ? { date: selectedDate } : {}
+    );
+    setAppointments(refreshed);
   };
 
   return (
@@ -95,7 +117,9 @@ export default function AppointmentManagementView() {
             >
               <div>
                 <h3 className="font-semibold">{appt.name}</h3>
-                <p>{appt.date} | {appt.time}</p>
+                <p>
+                  {appt.date} | {appt.time}
+                </p>
                 <p>{appt.doctorName}</p>
                 <p>Status: {appt.status}</p>
               </div>
@@ -125,3 +149,4 @@ export default function AppointmentManagementView() {
     </div>
   );
 }
+
